@@ -84,6 +84,11 @@ from .ttl import TTLError, format_expiry, parse_ttl
 SCANNER_COMMANDS = frozenset({"mint", "handoff", "scan"})
 
 
+def _agent_cmd(agent: list[str] | None) -> list[str]:
+    cmd = list(agent or [])
+    return cmd[1:] if cmd[:1] == ["--"] else cmd
+
+
 def _parse_max_uses(text: str) -> int:
     """Argparse type for --max-uses: an integer >= 1."""
     try:
@@ -1385,8 +1390,7 @@ def cmd_handoff(
     scanner: Scanner | None,
 ) -> int:
     """Mint a scoped token, run an agent with it, revoke on exit."""
-    # Split the leading '--' argparse leaves in REMAINDER.
-    agent_cmd = [a for a in (args.agent or []) if a != "--"]
+    agent_cmd = _agent_cmd(args.agent)
     if not agent_cmd:
         print(
             "Error: no agent command given. Usage: "
