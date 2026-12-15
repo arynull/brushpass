@@ -386,7 +386,7 @@ The mitigation is a short TTL. If the worst happens, the token is dead
 
 ```bash
 # Worst case exposure after a SIGKILL: the TTL, nothing more
-brushpass handoff --scope github:repo:read --ttl 60 -- your-agent
+brushpass handoff --scope github:repo:read --ttl 60s -- your-agent
 ```
 
 A derived token (`--parent`) is additionally capped to its parent's
@@ -527,7 +527,7 @@ identified by ID cannot be re-emitted by a later process — the plaintext
 no longer exists anywhere. `--id` therefore performs the liveness checks
 and then explains that it cannot reprint the token, rather than printing a
 hash that would not authenticate. That is the storage guarantee working
-as intended. Use `--token`, or use `handoff`.
+as intended. Pass the token on stdin or with `--from-env VAR`, or use `handoff`.
 
 **Prefer `handoff`.** `env` puts the token in *your* current shell, where
 it persists until the shell exits and is never automatically revoked.

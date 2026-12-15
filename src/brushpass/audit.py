@@ -301,7 +301,7 @@ def _ed25519() -> "tuple[type[Ed25519PrivateKey], type[Ed25519PublicKey]]":
     except ImportError as exc:  # pragma: no cover - dependency is declared
         raise AuditError(
             "The audit log needs the 'cryptography' package (pip install "
-            "'cryptography>=42'). Without it, records cannot be signed or "
+            "'cryptography>=50'). Without it, records cannot be signed or "
             "verified. Other brushpass commands still work"
         ) from exc
     return Ed25519PrivateKey, Ed25519PublicKey
@@ -567,6 +567,7 @@ class AuditLog:
         # accidentally passing token material is still noticed.
         payload, redacted = _redact_token_material(payload)
         self._ensure_dir()
+        _ed25519()
         key = None
         # O_RDWR, not O_WRONLY: the tail is read back from this same
         # descriptor under the lock, so no other process can append

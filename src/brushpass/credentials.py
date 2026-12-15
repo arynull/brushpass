@@ -68,7 +68,7 @@ def _fernet_types():
     except ImportError as exc:
         raise CredentialError(
             "Storing root credentials needs the 'cryptography' package "
-            "(pip install 'cryptography>=42'). Minting, verifying and "
+            "(pip install 'cryptography>=50'). Minting, verifying and "
             "scanning tokens do not."
         ) from exc
     return Fernet, InvalidToken
@@ -432,6 +432,8 @@ def load_data_key(data_dir: Path) -> bytes:
 
 def _create_data_key(path: Path) -> bytes:
     """Create a fresh Fernet key with 0600 permissions."""
+    fernet_cls, _ = _fernet_types()
+    key = fernet_cls.generate_key()
     try:
         fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, CREDENTIALS_KEY_MODE)
     except FileExistsError:
@@ -440,8 +442,6 @@ def _create_data_key(path: Path) -> bytes:
     except OSError as exc:
         raise CredentialKeyError(f"Cannot create credential key {path}: {exc}") from exc
 
-    fernet_cls, _ = _fernet_types()
-    key = fernet_cls.generate_key()
     try:
         with os.fdopen(fd, "wb") as handle:
             handle.write(key)
