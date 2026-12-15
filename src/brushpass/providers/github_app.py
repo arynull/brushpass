@@ -233,7 +233,7 @@ def _read_private_key(path: Path):
         from cryptography.hazmat.primitives.serialization import load_pem_private_key
     except ImportError as exc:
         raise ProviderError(
-            "github-app rotation needs the 'cryptography' package (pip install 'cryptography>=42')"
+            "github-app rotation needs the 'cryptography' package (pip install 'cryptography>=50')"
         ) from exc
     try:
         pem = path.read_bytes()
