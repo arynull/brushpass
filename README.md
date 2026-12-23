@@ -1438,6 +1438,9 @@ default_ttl: 2h
 max_ttl: 24h
 ```
 
+`max_ttl` caps every mint and handoff; it can lower the 24-hour maximum
+but never raise it.
+
 ## Security
 
 ### Hash-Only Storage

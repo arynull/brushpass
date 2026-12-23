@@ -31,11 +31,31 @@ class TTLError(Exception):
     pass
 
 
-def parse_ttl(ttl_str: str) -> timedelta:
+def _duration_seconds(value_str: str, what: str) -> int:
+    if not isinstance(value_str, str):
+        raise TTLError(
+            f"Invalid {what}: {value_str!r}. Expected: <number><unit> where unit is s/m/h/d/w"
+        )
+    match = TTL_PATTERN.match(value_str.strip())
+    if not match:
+        raise TTLError(
+            f"Invalid {what} format: '{value_str}'. "
+            "Expected: <number><unit> where unit is s/m/h/d/w"
+        )
+    value = int(match.group("value"))
+    if value <= 0:
+        raise TTLError(f"{what} must be positive")
+    return value * UNIT_SECONDS[match.group("unit")]
+
+
+def parse_ttl(ttl_str: str, max_ttl_str: str | None = None) -> timedelta:
     """Parse a TTL string into a timedelta.
 
     Args:
         ttl_str: TTL string like "30m", "2h", "7d"
+        max_ttl_str: configured ``max_ttl`` cap, when set. It can only
+            lower the hard 24h maximum, never raise it, and an invalid
+            value fails closed instead of being ignored.
 
     Returns:
         timedelta representing the duration
@@ -43,22 +63,15 @@ def parse_ttl(ttl_str: str) -> timedelta:
     Raises:
         TTLError: If format is invalid or TTL exceeds maximum
     """
-    match = TTL_PATTERN.match(ttl_str.strip())
-    if not match:
-        raise TTLError(
-            f"Invalid TTL format: '{ttl_str}'. Expected: <number><unit> where unit is s/m/h/d/w"
-        )
-
-    value = int(match.group("value"))
-    unit = match.group("unit")
-
-    if value <= 0:
-        raise TTLError("TTL must be positive")
-
-    seconds = value * UNIT_SECONDS[unit]
+    seconds = _duration_seconds(ttl_str, "TTL")
 
     if seconds > MAX_TTL_SECONDS:
         raise TTLError(f"TTL exceeds maximum of {MAX_TTL} ({MAX_TTL_SECONDS} seconds)")
+
+    if max_ttl_str is not None:
+        max_seconds = _duration_seconds(max_ttl_str, "max_ttl")
+        if seconds > max_seconds:
+            raise TTLError(f"TTL exceeds configured max_ttl of {max_ttl_str}")
 
     return timedelta(seconds=seconds)
 
