@@ -2,6 +2,8 @@
 
 A local credential broker for automated tooling. Mint short-lived, narrowly-scoped tokens so callers never touch your real, long-lived keys.
 
+![brushpass demo](assets/demo.gif)
+
 ## Overview
 
 brushpass generates ephemeral tokens with specific scopes and TTLs. Tokens are stored as SHA-256 hashes — the plaintext is shown once at mint time and never again. This limits exposure if a token leaks or an agent misbehaves.
