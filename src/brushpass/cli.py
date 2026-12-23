@@ -603,7 +603,7 @@ def cmd_mint(
     # Parse TTL
     ttl_str = args.ttl or config.default_ttl
     try:
-        ttl_delta = parse_ttl(ttl_str)
+        ttl_delta = parse_ttl(ttl_str, config.max_ttl)
     except TTLError as e:
         print(f"Error: {e}", file=sys.stderr)
         return 1
@@ -1407,7 +1407,7 @@ def cmd_handoff(
 
     ttl_str = args.ttl or config.default_ttl
     try:
-        ttl_delta = parse_ttl(ttl_str)
+        ttl_delta = parse_ttl(ttl_str, config.max_ttl)
     except TTLError as e:
         print(f"Error: {e}", file=sys.stderr)
         return 1
