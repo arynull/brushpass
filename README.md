@@ -11,7 +11,7 @@ If a token does leak, `brushpass scan` finds it: every minted token carries a ke
 ## Installation
 
 ```bash
-pip install git+https://github.com/arynull/brushpass.git
+pip install brushpass
 ```
 
 Or from source:
