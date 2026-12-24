@@ -438,7 +438,9 @@ Error: Scope widening rejected: parent token 7b59e883 grants
 A derived token may only narrow its parent's scope
 ```
 
-The parent must itself be live: expired and revoked parents are refused.
+The parent must itself be live: expired, revoked, spent, and
+retired-generation parents are refused — every state `verify` would deny,
+so a dead parent cannot derive a fresh child.
 A child can never outlive its parent — its expiry is capped to the
 parent's. The linkage is recorded, so `list --json` shows the tree:
 
