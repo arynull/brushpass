@@ -145,13 +145,21 @@ def resolve_live_parent(store: TokenStore, parent_id: str, now: datetime) -> Tok
     """Look up a parent token by ID and require it to be live.
 
     Raises:
-        HandoffError: if the parent is unknown, revoked, or expired.
+        HandoffError: if the parent is unknown, revoked, spent, stale,
+            or expired — every state ``verify`` would deny.
     """
     parent = store.find_by_id(parent_id)
     if parent is None:
         raise HandoffError(f"Parent token '{parent_id}' not found")
     if parent.revoked:
         raise HandoffError(f"Parent token '{parent_id}' has been revoked")
+    if parent.remaining is not None and parent.remaining == 0:
+        raise HandoffError(f"Parent token '{parent_id}' has no uses left")
+    if store.is_stale(parent):
+        raise HandoffError(
+            f"Parent token '{parent_id}' is from a retired generation "
+            f"(epoch {parent.effective_epoch}, store is at {store.epoch})"
+        )
     if parent.is_expired(now):
         raise HandoffError(f"Parent token '{parent_id}' has expired")
     return parent

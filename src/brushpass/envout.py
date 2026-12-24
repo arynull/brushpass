@@ -6,7 +6,8 @@ cannot be wrapped that way, so `env` prints the material for them to
 `eval` / dot-source. That is strictly weaker — the token lands in the
 caller's environment and can outlive the shell — so:
 
-* the token must be live (fail-closed on revoked / expired), and
+* the token must be live (fail-closed on revoked / spent / stale /
+  expired), and
 * a warning about the secret material goes to stderr, always, while
   stdout stays clean enough to `eval`.
 
@@ -42,14 +43,21 @@ class EnvError(Exception):
     """Token material cannot be rendered."""
 
 
-def require_live(record: TokenRecord, now: datetime | None = None) -> TokenRecord:
+def require_live(
+    record: TokenRecord, now: datetime | None = None, store: TokenStore | None = None
+) -> TokenRecord:
     """Require a record to be live (fail-closed).
 
     Raises:
-        EnvError: if the token is revoked or expired.
+        EnvError: if the token is revoked, spent, stale, or expired —
+            every state ``verify`` would deny.
     """
     if record.revoked:
         raise EnvError(f"Token '{record.id}' has been revoked")
+    if record.remaining is not None and record.remaining == 0:
+        raise EnvError(f"Token '{record.id}' has no uses left")
+    if store is not None and store.is_stale(record):
+        raise EnvError(f"Token '{record.id}' is from a retired generation")
     if record.is_expired(now):
         raise EnvError(f"Token '{record.id}' has expired")
     return record
@@ -61,24 +69,24 @@ def find_live_by_token(
     """Resolve a plaintext token to a live record.
 
     Raises:
-        EnvError: unknown, revoked, or expired token.
+        EnvError: unknown or dead token.
     """
     record = store.find_by_token(plaintext_token)
     if record is None:
         raise EnvError("Token not found")
-    return require_live(record, now)
+    return require_live(record, now, store)
 
 
 def require_live_by_id(store: TokenStore, token_id: str, now: datetime | None = None):
     """Resolve a token ID to a live record.
 
     Raises:
-        EnvError: unknown, revoked, or expired token.
+        EnvError: unknown or dead token.
     """
     record = store.find_by_id(token_id)
     if record is None:
         raise EnvError(f"Token '{token_id}' not found")
-    return require_live(record, now)
+    return require_live(record, now, store)
 
 
 def render(record: TokenRecord, plaintext: str, fmt: str) -> str:
