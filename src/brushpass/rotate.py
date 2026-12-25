@@ -245,12 +245,11 @@ class RotationEngine:
         any rotation; see the README.
         """
         now = datetime.now(UTC)
+        epoch = self.tokens.epoch
         return [
             record
             for record in self.tokens.list_all()
-            if record.credential_label == label
-            and not record.revoked
-            and not record.is_expired(now)
+            if record.credential_label == label and record.is_live(epoch, now)
         ]
 
     def _revoke_capability(self, provider: Provider, config: dict) -> tuple[bool, str]:
