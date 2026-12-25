@@ -1031,6 +1031,7 @@ def cmd_list(
 ) -> int:
     """List all tokens."""
     records = store.list_all()
+    epoch = store.epoch
     now = datetime.now(UTC)
 
     if args.json:
@@ -1046,6 +1047,7 @@ def cmd_list(
                     "expires_at": r.expires_at.isoformat(),
                     "expires_in": format_expiry(r.expires_at, now),
                     "revoked": r.revoked,
+                    "stale": r.effective_epoch != epoch,
                     "expired": r.is_expired(now),
                     "single_use": r.single_use,
                     "consumed": r.consumed,
@@ -1079,6 +1081,8 @@ def cmd_list(
                 status = "exhausted"
             elif r.revoked:
                 status = "revoked"
+            elif r.effective_epoch != epoch:
+                status = "stale"
             else:
                 status = "expired" if r.is_expired(now) else "active"
                 if r.single_use:
@@ -1092,10 +1096,10 @@ def cmd_list(
 
     # Warn on live tokens expiring within 24h, after the normal list
     # output so the human table and --json payload are unchanged.
-    # Expired, revoked, and consumed tokens get no warning.
+    # Dead tokens get no warning.
     warn_window = timedelta(hours=24)
     for r in sorted(records, key=lambda x: x.issued_at, reverse=True):
-        if r.revoked or r.consumed or r.is_expired(now):
+        if not r.is_live(epoch, now):
             continue
         if r.expires_at - now <= warn_window:
             print(
@@ -1775,7 +1779,10 @@ def _cred_remove(args, config, credentials, store) -> int:
         return 1
 
     record = credentials.get(args.label)
-    linked = [r.id for r in store.list_all() if r.credential_label == args.label and not r.revoked]
+    epoch = store.epoch
+    linked = [
+        r.id for r in store.list_all() if r.credential_label == args.label and r.is_live(epoch)
+    ]
 
     if not args.yes:
         print(f"About to delete credential '{record.label}' (provider: {record.provider}).")

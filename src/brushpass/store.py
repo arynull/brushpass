@@ -397,7 +397,7 @@ class TokenStore:
             return record.remaining
 
     def revoke_all_live(self, now: datetime | None = None) -> list[str]:
-        """Revoke every token that is neither revoked nor expired.
+        """Revoke every live token (not revoked, spent, stale, or expired).
 
         Returns the ids that changed. The generation is bumped once, not
         once per token: a break-glass retires a generation, and a caller
@@ -408,7 +408,7 @@ class TokenStore:
             self._reload()
             changed: list[str] = []
             for record in self._records.values():
-                if record.revoked or record.is_expired(moment):
+                if not record.is_live(self._epoch, moment):
                     continue
                 record.revoked = True
                 changed.append(record.id)
@@ -435,6 +435,10 @@ class TokenStore:
         working tokens after a mere version upgrade.
         """
         return record.effective_epoch != self.epoch
+
+    def is_live(self, record: TokenRecord, now: datetime | None = None) -> bool:
+        """True when verify would still accept this record."""
+        return record.is_live(self.epoch, now)
 
     def prune(self, older_than_days: int = 7) -> int:
         """Delete dead records: expired, revoked-and-old, and spent budgets.

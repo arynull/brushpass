@@ -51,7 +51,7 @@ EXIT_LEAK = 2
 
 # Recommended actions.
 ACTION_REVOKE = "revoke now"
-ACTION_DEAD = "already revoked/expired"
+ACTION_DEAD = "already dead"
 UNSCANNABLE_REASON = "unscannable (minted before leak detection)"
 
 # How much of a fingerprint is shown. It identifies a record for the
@@ -155,6 +155,7 @@ def scan_blobs(
     report, which is what keeps the output free of false positives.
     """
     moment = now or datetime.now(UTC)
+    epoch = store.epoch
     index = FingerprintIndex(store.list_all(), scanner.key)
     report = ScanReport()
 
@@ -173,7 +174,7 @@ def scan_blobs(
             if record is None:
                 continue
             report.leaks_verified += 1
-            report.findings.append(_finding(record, candidate, blob, moment))
+            report.findings.append(_finding(record, candidate, blob, moment, epoch))
 
     report.unscannable = [r for r in store.list_all() if not r.fingerprint]
     return report
@@ -184,9 +185,10 @@ def _finding(
     candidate: Candidate,
     blob: sources.Blob,
     now: datetime,
+    epoch: int,
 ) -> Finding:
     """Build a Finding. The candidate plaintext goes no further."""
-    live = not record.revoked and not record.is_expired(now)
+    live = record.is_live(epoch, now)
     return Finding(
         record=record,
         fingerprint_prefix=(record.fingerprint or "")[:FINGERPRINT_DISPLAY_CHARS],
@@ -205,7 +207,7 @@ def fix_findings(store: TokenStore, report: ScanReport) -> ScanReport:
     reporting them as newly revoked would be a lie about what changed.
     Returns the same report, with ``revoked`` populated.
     """
-    for token_id in report.leaked_ids:
+    for token_id in dict.fromkeys(f.record.id for f in report.live_findings):
         record = store.find_by_id(token_id)
         if record is None or record.revoked:
             continue
@@ -285,7 +287,7 @@ def render_text(report: ScanReport) -> str:
             f"{len(report.live_findings)} live leak(s). Run 'brushpass scan --fix' to revoke them."
         )
     elif report.findings:
-        lines.append("All leaked tokens are already revoked or expired.")
+        lines.append("All leaked tokens are already dead.")
     else:
         lines.append("Clean: no live leaks.")
 

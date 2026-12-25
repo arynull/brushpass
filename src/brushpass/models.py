@@ -200,6 +200,16 @@ class TokenRecord:
             now = datetime.now(UTC)
         return now >= self.expires_at
 
+    def is_live(self, epoch: int, now: datetime | None = None) -> bool:
+        """True when verify would still accept this token: not revoked,
+        not spent, minted in the store's current generation, not expired."""
+        return (
+            not self.revoked
+            and not (self.remaining is not None and self.remaining <= 0)
+            and self.effective_epoch == epoch
+            and not self.is_expired(now)
+        )
+
     def to_dict(self) -> dict:
         """Serialize to dictionary for JSON storage."""
         return {

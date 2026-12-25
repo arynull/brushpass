@@ -142,12 +142,11 @@ def plan(tokens: TokenStore, credentials=None) -> dict:
     plan, so this reads the file and nothing else.
     """
     now = datetime.now(UTC)
-    live = [
-        record for record in tokens.list_all() if not record.revoked and not record.is_expired(now)
-    ]
+    epoch = tokens.epoch
+    live = [record for record in tokens.list_all() if record.is_live(epoch, now)]
     return {
         "live_tokens": [r.id for r in live],
-        "epoch": tokens.epoch,
+        "epoch": epoch,
         "credentials": _credential_labels(credentials),
     }
 
