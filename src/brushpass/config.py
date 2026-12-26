@@ -13,6 +13,10 @@ DEFAULT_CONFIG = {
 }
 
 
+class ConfigFileError(Exception):
+    """config.yaml exists but cannot be used as a mapping."""
+
+
 def resolve_data_dir() -> Path:
     """The state directory: $BRUSHPASS_DATA_DIR, else ~/.brushpass."""
     data_dir = os.environ.get("BRUSHPASS_DATA_DIR")
@@ -38,8 +42,19 @@ class Config:
     def _load(self) -> None:
         """Load configuration from file, creating defaults if needed."""
         if self.config_file.exists():
-            with open(self.config_file) as f:
-                self._data = yaml.safe_load(f) or {}
+            try:
+                with open(self.config_file, encoding="utf-8") as f:
+                    data = yaml.safe_load(f)
+            except (OSError, UnicodeDecodeError, yaml.YAMLError) as e:
+                raise ConfigFileError(f"cannot read config file {self.config_file}: {e}") from e
+            if data is None:
+                data = {}
+            if not isinstance(data, dict):
+                raise ConfigFileError(
+                    f"config file {self.config_file} must contain a YAML "
+                    f"mapping (key: value pairs), got {type(data).__name__}"
+                )
+            self._data = data
         else:
             self._data = DEFAULT_CONFIG.copy()
             self._save()
