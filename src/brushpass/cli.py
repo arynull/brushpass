@@ -29,7 +29,7 @@ from .audit import (
     check_key_permissions,
     parse_since,
 )
-from .config import Config, resolve_data_dir
+from .config import Config, ConfigFileError, resolve_data_dir
 from .credentials import (
     CREDENTIALS_FILE_NAME,
     CredentialError,
@@ -2243,7 +2243,11 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
-    config = Config()
+    try:
+        config = Config()
+    except ConfigFileError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
     try:
         store = TokenStore(config.data_dir)
     except StorageError as e:
