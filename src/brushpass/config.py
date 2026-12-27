@@ -12,6 +12,9 @@ DEFAULT_CONFIG = {
     "max_ttl": MAX_TTL,
 }
 
+KNOWN_KEYS = ("default_ttl", "max_ttl", "notifications")
+KNOWN_NOTIFICATION_KEYS = ("webhook_url",)
+
 
 class ConfigFileError(Exception):
     """config.yaml exists but cannot be used as a mapping."""
@@ -54,10 +57,38 @@ class Config:
                     f"config file {self.config_file} must contain a YAML "
                     f"mapping (key: value pairs), got {type(data).__name__}"
                 )
+            self._reject_unknown_keys(data)
             self._data = data
         else:
             self._data = DEFAULT_CONFIG.copy()
             self._save()
+
+    def _reject_unknown_keys(self, data: dict) -> None:
+        # An unknown key is a typo until proven otherwise, and ignoring
+        # it fails open: `max-ttl: 1h` would leave the cap at the 24h
+        # default while the operator believes mints are capped at 1h.
+        unknown = [key for key in data if key not in KNOWN_KEYS]
+        if unknown:
+            raise ConfigFileError(
+                f"config file {self.config_file} has unknown "
+                f"key(s): {', '.join(repr(key) for key in unknown)}. "
+                f"Expected only: {', '.join(KNOWN_KEYS)}"
+            )
+        notifications = data.get("notifications")
+        if notifications is None:
+            return
+        if not isinstance(notifications, dict):
+            raise ConfigFileError(
+                f"config file {self.config_file}: 'notifications' must be a "
+                f"YAML mapping (key: value pairs), got {type(notifications).__name__}"
+            )
+        unknown = [key for key in notifications if key not in KNOWN_NOTIFICATION_KEYS]
+        if unknown:
+            raise ConfigFileError(
+                f"config file {self.config_file} has unknown "
+                f"notifications key(s): {', '.join(repr(key) for key in unknown)}. "
+                f"Expected only: {', '.join(KNOWN_NOTIFICATION_KEYS)}"
+            )
 
     def _save(self) -> None:
         """Save configuration to file."""
