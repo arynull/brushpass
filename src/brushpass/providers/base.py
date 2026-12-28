@@ -108,6 +108,17 @@ class Provider:
                 expected, and never echoes a secret-shaped value.
         """
         values = dict(config or {})
+        unknown = [
+            key
+            for key in values
+            if key not in self.required_config and key not in self.optional_config
+        ]
+        if unknown:
+            raise ConfigError(
+                f"Provider '{self.name}' has unknown config key(s): "
+                f"{', '.join(repr(key) for key in unknown)}. "
+                f"Expected only: {self.describe_config()}"
+            )
         missing = [key for key in self.required_config if not values.get(key)]
         if missing:
             raise ConfigError(
