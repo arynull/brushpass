@@ -199,7 +199,10 @@ def mint_handoff_token(
     """Mint the token a handoff will inject. Returns (session, parent).
 
     When ``parent_id`` is given the child's scope must be covered by the
-    parent's scope and the child can never outlive the parent.
+    parent's scope, the child can never outlive the parent, and the
+    child inherits the parent's credential linkage — a rotation of that
+    credential revokes the child along with the parent, instead of the
+    derived token escaping the revocation its parent is subject to.
 
     ``fingerprint_of`` maps a plaintext token to its leak-detection
     fingerprint. It is injected rather than derived here so that
@@ -232,6 +235,7 @@ def mint_handoff_token(
         expires_at=expires_at,
         parent_id=parent.id if parent else None,
         fingerprint=fingerprint_of(plaintext) if fingerprint_of else None,
+        credential_label=parent.credential_label if parent else None,
     )
     store.add(record)
     return HandoffSession(record=record, plaintext=plaintext, ttl_capped_by_parent=capped), parent
