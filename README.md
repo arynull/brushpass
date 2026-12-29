@@ -442,7 +442,10 @@ The parent must itself be live: expired, revoked, spent, and
 retired-generation parents are refused — every state `verify` would deny,
 so a dead parent cannot derive a fresh child.
 A child can never outlive its parent — its expiry is capped to the
-parent's. The linkage is recorded, so `list --json` shows the tree:
+parent's. It also inherits the parent's credential linkage: if the
+parent was minted with `--credential <label>`, rotating that credential
+revokes the child too. The linkage is recorded, so `list --json` shows
+the tree:
 
 ```console
 $ brushpass list --json
