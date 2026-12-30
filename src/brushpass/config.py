@@ -58,6 +58,7 @@ class Config:
                     f"mapping (key: value pairs), got {type(data).__name__}"
                 )
             self._reject_unknown_keys(data)
+            self._reject_empty_ttl_values(data)
             self._data = data
         else:
             self._data = DEFAULT_CONFIG.copy()
@@ -89,6 +90,15 @@ class Config:
                 f"notifications key(s): {', '.join(repr(key) for key in unknown)}. "
                 f"Expected only: {', '.join(KNOWN_NOTIFICATION_KEYS)}"
             )
+
+    def _reject_empty_ttl_values(self, data: dict) -> None:
+        for key in ("default_ttl", "max_ttl"):
+            if key in data and data[key] is None:
+                raise ConfigFileError(
+                    f"config file {self.config_file}: '{key}' has no value. "
+                    f"Give it a duration like '2h', or remove the key to "
+                    f"use the default"
+                )
 
     def _save(self) -> None:
         """Save configuration to file."""
