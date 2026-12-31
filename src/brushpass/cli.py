@@ -836,13 +836,13 @@ def cmd_verify(
         if rec.revoked:
             if rec.consumed:
                 return deny("consumed", "Token already consumed (single-use)", rec)
-            if rec.remaining is not None and rec.remaining == 0:
+            if rec.remaining is not None and rec.remaining <= 0:
                 return deny("exhausted", "Token use budget exhausted", rec)
             return deny("revoked", "Token has been revoked", rec)
         # A zero budget without the revoked flag should not happen (spend
         # sets both together), but deny it as exhausted anyway rather than
         # treating a bookkeeping inconsistency as a live token.
-        if rec.remaining is not None and rec.remaining == 0:
+        if rec.remaining is not None and rec.remaining <= 0:
             if rec.single_use:
                 return deny("consumed", "Token already consumed (single-use)", rec)
             return deny("exhausted", "Token use budget exhausted", rec)
@@ -1077,7 +1077,7 @@ def cmd_list(
             # a bounded token that still has budget.
             if r.consumed:
                 status = "consumed"
-            elif r.remaining is not None and r.remaining == 0:
+            elif r.remaining is not None and r.remaining <= 0:
                 status = "exhausted"
             elif r.revoked:
                 status = "revoked"

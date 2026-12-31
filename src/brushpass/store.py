@@ -447,7 +447,7 @@ class TokenStore:
         deleted in :attr:`last_pruned`, so the caller can write an audit
         record naming them rather than only counting them.
 
-        Spent tokens (bounded-use with ``remaining == 0``, including
+        Spent tokens (bounded-use with ``remaining <= 0``, including
         consumed single-use tokens) are swept alongside expired ones:
         their budget is gone and they can never verify again, so keeping
         them only grows the store. Unlike revoked-but-unexpired tokens
@@ -462,7 +462,7 @@ class TokenStore:
 
             to_delete = []
             for record_id, record in self._records.items():
-                if record.remaining is not None and record.remaining == 0:
+                if record.remaining is not None and record.remaining <= 0:
                     to_delete.append(record_id)
                 elif record.revoked and record.expires_at < cutoff:
                     to_delete.append(record_id)

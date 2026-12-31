@@ -54,7 +54,7 @@ def require_live(
     """
     if record.revoked:
         raise EnvError(f"Token '{record.id}' has been revoked")
-    if record.remaining is not None and record.remaining == 0:
+    if record.remaining is not None and record.remaining <= 0:
         raise EnvError(f"Token '{record.id}' has no uses left")
     if store is not None and store.is_stale(record):
         raise EnvError(f"Token '{record.id}' is from a retired generation")

@@ -153,7 +153,7 @@ def resolve_live_parent(store: TokenStore, parent_id: str, now: datetime) -> Tok
         raise HandoffError(f"Parent token '{parent_id}' not found")
     if parent.revoked:
         raise HandoffError(f"Parent token '{parent_id}' has been revoked")
-    if parent.remaining is not None and parent.remaining == 0:
+    if parent.remaining is not None and parent.remaining <= 0:
         raise HandoffError(f"Parent token '{parent_id}' has no uses left")
     if store.is_stale(parent):
         raise HandoffError(
