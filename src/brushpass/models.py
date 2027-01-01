@@ -230,6 +230,13 @@ class TokenRecord:
             "remaining": self.remaining,
         }
 
+    @staticmethod
+    def _parse_timestamp(value: str, field: str) -> datetime:
+        parsed = datetime.fromisoformat(value)
+        if parsed.tzinfo is None or parsed.utcoffset() is None:
+            raise ValueError(f"{field} must include a timezone offset")
+        return parsed
+
     @classmethod
     def from_dict(cls, data: dict) -> "TokenRecord":
         """Deserialize from dictionary."""
@@ -263,8 +270,8 @@ class TokenRecord:
             token_hash=data["token_hash"],
             scope=data["scope"],
             label=data.get("label"),
-            issued_at=datetime.fromisoformat(data["issued_at"]),
-            expires_at=datetime.fromisoformat(data["expires_at"]),
+            issued_at=cls._parse_timestamp(data["issued_at"], "issued_at"),
+            expires_at=cls._parse_timestamp(data["expires_at"], "expires_at"),
             revoked=data.get("revoked", False),
             parent_id=data.get("parent_id"),
             # Absent on tokens minted before v0.3.0; those stay unscannable

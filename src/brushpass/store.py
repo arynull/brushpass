@@ -129,17 +129,34 @@ class TokenStore:
         try:
             with open(self.tokens_file) as f:
                 data = json.load(f)
+        except json.JSONDecodeError as e:
+            raise StorageError(f"Failed to load tokens: {e}") from e
 
-            self._records = {
-                rec["id"]: TokenRecord.from_dict(rec) for rec in data.get("tokens", [])
-            }
+        if not isinstance(data, dict):
+            raise StorageError("Failed to load tokens: tokens.json must contain a JSON object")
+        raw_tokens = data.get("tokens", [])
+        if not isinstance(raw_tokens, list):
+            raise StorageError("Failed to load tokens: tokens must be a list")
+
+        records = {}
+        for rec in raw_tokens:
+            if not isinstance(rec, dict):
+                raise StorageError("Failed to load tokens: each token must be a JSON object")
+            try:
+                record = TokenRecord.from_dict(rec)
+            except (KeyError, TypeError, ValueError) as e:
+                raise StorageError(f"Failed to load tokens: malformed token record: {e}") from e
+            records[record.id] = record
+
+        try:
             # Absent on stores written before v0.5.0, which had no
             # generation counter. Treated as 0, matching LEGACY_EPOCH.
-            self._epoch = int(data.get("revocation_epoch", LEGACY_EPOCH))
-        except (json.JSONDecodeError, KeyError) as e:
-            raise StorageError(f"Failed to load tokens: {e}") from e
+            epoch = int(data.get("revocation_epoch", LEGACY_EPOCH))
         except (TypeError, ValueError) as e:
             raise StorageError(f"Failed to load tokens: malformed epoch: {e}") from e
+
+        self._records = records
+        self._epoch = epoch
 
     def _reload(self) -> None:
         """Re-read the file, discarding anything held in memory.
